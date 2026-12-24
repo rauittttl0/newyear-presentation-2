@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Новогодняя презентация по информатике</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #050b1a; color: #eaf4ff;
+    user-select: none;
+  }
+  #bg {
+    position: fixed; inset: 0;
+    background: linear-gradient(180deg, #050b1a 0%, #0a1830 50%, #122a52 100%);
+    z-index: 0;
+  }
+  #snow { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  #garland { position: fixed; top: 0; left: 0; width: 100%; height: 60px; z-index: 2; pointer-events: none; }
+  #tree { position: fixed; right: 8px; bottom: 60px; z-index: 2; pointer-events: none; }
+
+  /* карточка слайда */
+  #slide-wrap {
+    position: fixed; inset: 0; z-index: 3;
+    display: flex; align-items: center; justify-content: center;
+    padding: 70px 12px 90px;
+    opacity: 0; transition: opacity .35s ease;
+  }
+  #slide-wrap.show { opacity: 1; }
+  #card {
+    width: 100%; max-width: 900px; max-height: 100%;
+    background: rgba(14, 31, 61, 0.92);
+    border: 1.5px solid #2a4a7a;
+    border-radius: 20px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.6), inset 0 1px 0 rgba(127,211,255,.12);
+    padding: 20px 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    position: relative;
+  }
+  #card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 50px;
+    background: linear-gradient(180deg, rgba(127,211,255,.08), transparent);
+    border-radius: 20px 20px 0 0; pointer-events: none;
+  }
+  .title {
+    text-align: center; font-size: clamp(18px, 5vw, 28px);
+    font-weight: 800; color: #ffd54a; line-height: 1.2;
+    text-shadow: 0 0 18px rgba(255,213,74,.35);
+  }
+  .subtitle {
+    text-align: center; font-size: clamp(11px, 3vw, 14px);
+    color: #7fd3ff; font-style: italic; margin-top: 4px;
+  }
+  .divider {
+    height: 1px; margin: 10px auto 14px;
+    width: 60%; background: linear-gradient(90deg, transparent, #3a5a8a, transparent);
+  }
+  .blocks { font-size: clamp(12px, 3.2vw, 14px); line-height: 1.45; }
+  .b-h { text-align: center; color: #ffd54a; font-weight: 700; margin: 6px 0; font-size: 1.05em; }
+  .b-p { color: #eaf4ff; margin: 6px 0; }
+  .b-q { color: #ffe89a; font-weight: 700; margin: 9px 0; padding-left: 14px; position: relative; }
+  .b-q::before { content: "▶"; position: absolute; left: 0; color: #ffd54a; font-size: .8em; top: 2px; }
+  .b-li { margin: 5px 0 5px 16px; position: relative; }
+  .b-li::before { content: "•"; position: absolute; left: -12px; color: #ffd54a; font-weight: 700; }
+  .b-code {
+    background: #06101f; border: 1px solid #284a7a; border-radius: 10px;
+    padding: 10px 12px; margin: 8px 0;
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: clamp(10px, 2.6vw, 12px);
+    color: #9fe6b0; white-space: pre; overflow-x: auto;
+    line-height: 1.4;
+  }
+  .answer {
+    margin-top: 14px; padding: 10px 12px; border-radius: 12px;
+    text-align: center; font-weight: 700; font-size: clamp(12px, 3vw, 14px);
+    transition: all .3s ease;
+  }
+  .answer.hidden {
+    background: transparent; border: 1px dashed #2a4a7a;
+    color: #5f7ba8; font-weight: 400; font-style: italic; font-size: clamp(10px, 2.6vw, 12px);
+    cursor: pointer;
+  }
+  .answer.shown {
+    background: rgba(15, 46, 30, .85); border: 1.5px solid #38d17a;
+    color: #b6ffcf; box-shadow: 0 0 20px rgba(56,209,122,.25);
+    animation: pop .35s ease;
+  }
+  @keyframes pop {
+    0% { transform: scale(.92); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* нижняя панель */
+  #bottom {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+    padding: 8px 14px calc(8px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(5,11,26,.95), transparent);
+  }
+  #progress-bar {
+    height: 5px; border-radius: 3px; background: #0a1a35;
+    border: 1px solid #1e3a66; overflow: hidden;
+  }
+  #progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #ffd54a, #ffb300);
+    transition: width .35s ease; border-radius: 3px;
+  }
+  #meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: #8fa8cc; margin-top: 6px;
+  }
+  #counter { color: #ffd54a; font-weight: 700; }
+
+  /* кнопки навигации */
+  .nav-btn {
+    position: fixed; top: 50%; transform: translateY(-50%);
+    z-index: 5; width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(14, 31, 61, .85); border: 1.5px solid #2a4a7a;
+    color: #ffd54a; font-size: 20px; display: flex;
+    align-items: center; justify-content: center;
+    cursor: pointer; transition: all .2s;
+  }
+  .nav-btn:active { transform: translateY(-50%) scale(.9); background: #1b3a6a; }
+  #btn-prev { left: 6px; }
+  #btn-next { right: 6px; }
+  @media (max-width: 500px) {
+    .nav-btn { width: 38px; height: 38px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<canvas id="snow"></canvas>
+<canvas id="garland"></canvas>
+<div id="tree"></div>
+
+<div id="slide-wrap">
+  <div id="card">
+    <div class="title" id="title"></div>
+    <div class="subtitle" id="subtitle"></div>
+    <div class="divider"></div>
+    <div class="blocks" id="blocks"></div>
+    <div class="answer hidden" id="answer"></div>
+  </div>
+</div>
+
+<button class="nav-btn" id="btn-prev">‹</button>
+<button class="nav-btn" id="btn-next">›</button>
+
+<div id="bottom">
+  <div id="progress-bar"><div id="progress-fill"></div></div>
+  <div id="meta">
+    <span id="footer"></span>
+    <span><span id="counter">1</span> / <span id="total"></span></span>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  ДАННЫЕ СЛАЙДОВ
+// ============================================================
+const SLIDES = [
+  {
+    title: "Новогодняя презентация по информатике",
+    subtitle: "«Ёлка, закодированная в 0 и 1»",
+    blocks: [
+      ["h", "От гирлянды до сети — новогодние чудеса в мире информатики"],
+      ["p", "15 слайдов: системы счисления, объём информации, кодирование, алгоритмы, графика, сети, безопасность, звук, логика, файлы, программирование, восточный календарь."],
+      ["p", "Управление: свайп ← → или кнопки • тап по центру — ответ"]
+    ],
+    answer: null,
+    footer: "Титульный слайд"
+  },
+  {
+    title: "Новогодняя викторина",
+    subtitle: "Три вопроса для разогрева",
+    blocks: [
+      ["q", "Вопрос 1. Дед Мороз раздаёт подарки: 1-му — 1, 2-му — 2, 3-му — 4, 4-му — 8... Сколько получит 7-й ребёнок?"],
+      ["q", "Вопрос 2. Сколько различных открыток можно закодировать 5 битами?"],
+      ["q", "Вопрос 3. Письмо занимает 2 Кбайта, каждый символ — 2 байта (Unicode). Сколько символов в письме?"]
+    ],
+    answer: "1) 2⁷ = 64   2) 2⁵ = 32   3) 2048 ÷ 2 = 1024 символа",
+    footer: "Разминка"
+  },
+  {
+    title: "Системы счисления",
+    subtitle: "Новогодние числа в разных системах",
+    blocks: [
+      ["p", "Задача: запишите год 2026 в двоичной системе."],
+      ["code", "2026 ÷ 2 = 1013  ост. 0\n1013 ÷ 2 =  506  ост. 1\n 506 ÷ 2 =  253  ост. 0\n 253 ÷ 2 =  126  ост. 1\n 126 ÷ 2 =   63  ост. 0\n  63 ÷ 2 =   31  ост. 1\n  31 ÷ 2 =   15  ост. 1\n  15 ÷ 2 =    7  ост. 1\n   7 ÷ 2 =    3  ост. 1\n   3 ÷ 2 =    1  ост. 1\n   1 ÷ 2 =    0  ост. 1"],
+      ["p", "Проверка: 1024+512+256+128+64+32+8+2 = 2026 ✓"]
+    ],
+    answer: "2026₁₀ = 11111101010₂",
+    footer: "Системы счисления"
+  },
+  {
+    title: "Объём информации",
+    subtitle: "Сколько «весит» Новый год",
+    blocks: [
+      ["p", "1 байт = 8 бит  •  1 Кбайт = 1024 байта  •  1 Мбайт = 1024 Кбайта"],
+      ["q", "Задача 1. Файл песни «В лесу родилась ёлочка» — 4 Кбайта. Сколько это байт?"],
+      ["q", "Задача 2. Сообщение из 128 символов занимает 64 байта. Сколько бит несёт один символ?"]
+    ],
+    answer: "1) 4 × 1024 = 4096 байт   2) 512 ÷ 128 = 4 бита; алфавит = 16 символов",
+    footer: "Объём информации"
+  },
+  {
+    title: "Кодирование",
+    subtitle: "Гирлянда как двоичный код",
+    blocks: [
+      ["p", "Каждая лампочка гирлянды имеет два состояния — это настоящий бит."],
+      ["q", "Задача. Сколько лампочек нужно минимум, чтобы передать 16 различных команд мигания?"],
+      ["p", "Решение: 2ⁱ = 16  ⇒  i = 4 бита."],
+      ["p", "Расширение: 6 лампочек создают 2⁶ = 64 различных узора."]
+    ],
+    answer: "Минимум 4 лампочки; 6 лампочек → 64 узора",
+    footer: "Кодирование"
+  },
+  {
+    title: "Алгоритмы",
+    subtitle: "Маршрут Деда Мороза",
+    blocks: [
+      ["p", "Задача: раздать подарки 10 детям. Послушный → большой подарок, непослушный → маленький."],
+      ["code", "для каждого ребёнка от 1 до 10:\n    если ребёнок послушный:\n        дать большой подарок\n    иначе:\n        дать маленький подарок"],
+      ["p", "В Scratch: цикл «повторять всегда», передача сообщений, спрайт-хитбокс для столкновений."]
+    ],
+    answer: "Алгоритм содержит цикл (10 итераций) и ветвление (если/иначе)",
+    footer: "Алгоритмы"
+  },
+  {
+    title: "Растровая графика",
+    subtitle: "Снежинки и пиксели",
+    blocks: [
+      ["q", "Задача. Открытка 800 × 600 пикселей, глубина цвета 24 бита. Объём файла без сжатия?"],
+      ["code", "800 × 600 = 480 000 пикселей\n480 000 × 24 = 11 520 000 бит\n11 520 000 ÷ 8 = 1 440 000 байт ≈ 1.37 Мбайт"]
+    ],
+    answer: "≈ 1.37 Мбайт (1 440 000 байт)",
+    footer: "Растровая графика"
+  },
+  {
+    title: "Компьютерные сети",
+    subtitle: "Новогоднее подключение",
+    blocks: [
+      ["q", "Задача 1. IP = 192.168.1.100, маска = 255.255.255.0. Адрес сети?"],
+      ["q", "Задача 2. Скорость 100 Мбит/с, файл 500 Мбайт. Время передачи?"],
+      ["code", "500 Мбайт = 500 × 8 = 4000 Мбит\n4000 ÷ 100 = 40 секунд"]
+    ],
+    answer: "1) 192.168.1.0   2) 40 секунд",
+    footer: "Сети"
+  },
+  {
+    title: "Информационная безопасность",
+    subtitle: "Осторожно, новогодние мошенники",
+    blocks: [
+      ["p", "Риски: файлы .exe в письмах с «подарками», фишинговые поздравления, простые пароли."],
+      ["li", "Не открывать подозрительные вложения в письмах."],
+      ["li", "Использовать сложные пароли: буквы + цифры + символы."],
+      ["li", "Не переходить по неизвестным ссылкам."]
+    ],
+    answer: "Главное правило: подозрительный .exe и фишинг — не открывать!",
+    footer: "Безопасность"
+  },
+  {
+    title: "Цифровой звук",
+    subtitle: "Песня в цифрах",
+    blocks: [
+      ["q", "Задача. Стерео, 44.1 кГц, 16 бит, 60 секунд. Объём?"],
+      ["code", "44100 × 16 × 2 × 60 = 84 672 000 бит\n84 672 000 ÷ 8 = 10 584 000 байт ≈ 10.1 Мбайт"]
+    ],
+    answer: "≈ 10.1 Мбайт",
+    footer: "Цифровой звук"
+  },
+  {
+    title: "Логические операции",
+    subtitle: "Зимняя логика",
+    blocks: [
+      ["p", "Правило: подарок, если ребёнок послушный И (учится хорошо ИЛИ помогает родителям)."],
+      ["p", "Дано: учится = True, помогает = False, послушный = True."],
+      ["code", "True OR False = True\nTrue AND True = True  →  подарок получен"]
+    ],
+    answer: "True → ребёнок получит подарок",
+    footer: "Логика"
+  },
+  {
+    title: "Файлы и папки",
+    subtitle: "Порядок на компьютере",
+    blocks: [
+      ["p", "На рабочем столе: подарки.docx, список_детей.xlsx, ёлка.png, песня.mp3, вирус.exe."],
+      ["code", "Документы:   подарки.docx, список_детей.xlsx\nИзображения: ёлка.png\nАудио:       песня.mp3\nОпасные:     вирус.exe (не открывать!)"]
+    ],
+    answer: "вирус.exe — в «Опасные», никогда не запускать",
+    footer: "Файлы и папки"
+  },
+  {
+    title: "Программирование",
+    subtitle: "Новогодний диспетчер на Python",
+    blocks: [
+      ["code", "def gift_status(minutes):\n    if minutes < 0:\n        return \"LATE\"\n    elif minutes <= 15:\n        return \"URGENT\"\n    else:\n        return \"OK\""],
+      ["p", "gift_status(-1) → LATE;  gift_status(0) → URGENT;  gift_status(15) → URGENT;  gift_status(16) → OK."]
+    ],
+    answer: "Расширение: urgent_queue(codes, gifts) — фильтр по статусу URGENT",
+    footer: "Программирование"
+  },
+  {
+    title: "Восточный календарь",
+    subtitle: "Алгоритм вычисления",
+    blocks: [
+      ["p", "Животное: d = (t − 1960) mod 12.  Цвет: k = t mod 10."],
+      ["code", "0 Крыса    1 Бык      2 Тигр     3 Кролик\n4 Дракон   5 Змея     6 Лошадь   7 Овца\n8 Обезьяна 9 Петух   10 Собака  11 Свинья"],
+      ["p", "Цвет: 0,1 Белый • 2,3 Чёрный • 4,5 Голубой • 6,7 Красный • 8,9 Жёлтый."]
+    ],
+    answer: "d = (t − 1960) mod 12;  k = t mod 10",
+    footer: "Восточный календарь"
+  },
+  {
+    title: "Итоги",
+    subtitle: "Информатика в новогоднем мире",
+    blocks: [
+      ["li", "Системы счисления: 2026₁₀ = 11111101010₂"],
+      ["li", "Объём: 1 Кбайт = 1024 байта, 1 байт = 8 бит"],
+      ["li", "Кодирование: гирлянда = двоичный код; 6 лампочек = 64 узора"],
+      ["li", "Алгоритмы: циклы и условия в маршруте Деда Мороза"],
+      ["li", "Графика: 800×600×24 бит ≈ 1.37 Мбайт"],
+      ["li", "Сети: IP 192.168.1.0, передача 500 Мбайт за 40 с"],
+      ["li", "Безопасность: осторожно с .exe и фишингом"],
+      ["li", "Звук: 44.1 кГц × 16 бит × 2 × 60 с ≈ 10.1 Мбайт"]
+    ],
+    answer: "Финал: из 8 снежинок одна волшебная — сколько бит? → 3 бита",
+    footer: "Итоги"
+  }
+];
+
+// ============================================================
+//  СОСТОЯНИЕ
+// ============================================================
+let index = 0;
+let showAnswer = false;
+const total = SLIDES.length;
+
+// ============================================================
+//  РЕНДЕР СЛАЙДА
+// ============================================================
+function renderSlide() {
+  const s = SLIDES[index];
+  document.getElementById("title").textContent = s.title;
+  document.getElementById("subtitle").textContent = s.subtitle;
+  document.getElementById("footer").textContent = s.footer;
+  document.getElementById("counter").textContent = index + 1;
+  document.getElementById("total").textContent = total;
+  document.getElementById("progress-fill").style.width = ((index + 1) / total * 100) + "%";
+
+  const blocksEl = document.getElementById("blocks");
+  blocksEl.innerHTML = "";
+  for (const [kind, text] of s.blocks) {
+    const div = document.createElement("div");
+    div.className = "b-" + kind;
+    div.textContent = text;
+    blocksEl.appendChild(div);
+  }
+
+  const ansEl = document.getElementById("answer");
+  if (s.answer) {
+    ansEl.style.display = "block";
+    ansEl.textContent = showAnswer ? "✓  " + s.answer : "Нажмите сюда, чтобы показать ответ";
+    ansEl.className = "answer " + (showAnswer ? "shown" : "hidden");
+  } else {
+    ansEl.style.display = "none";
+  }
+
+  // анимация появления
+  const wrap = document.getElementById("slide-wrap");
+  wrap.classList.remove("show");
+  requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add("show")));
+}
+
+// ============================================================
+//  НАВИГАЦИЯ
+// ============================================================
+function next() {
+  if (index < total - 1) { index++; showAnswer = false; renderSlide(); }
+}
+function prev() {
+  if (index > 0) { index--; showAnswer = false; renderSlide(); }
+}
+function toggleAnswer() {
+  if (SLIDES[index].answer) { showAnswer = !showAnswer; renderSlide(); }
+}
+
+document.getElementById("btn-next").addEventListener("click", e => { e.stopPropagation(); next(); });
+document.getElementById("btn-prev").addEventListener("click", e => { e.stopPropagation(); prev(); });
+document.getElementById("answer").addEventListener("click", toggleAnswer);
+
+// клавиатура (для ПК)
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "PageDown") next();
+  else if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
+  else if (e.key === " ") { e.preventDefault(); toggleAnswer(); }
+  else if (e.key === "Home") { index = 0; showAnswer = false; renderSlide(); }
+  else if (e.key === "End") { index = total - 1; showAnswer = false; renderSlide(); }
+});
+
+// свайпы
+let touchStartX = 0, touchStartY = 0;
+document.addEventListener("touchstart", e => {
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+document.addEventListener("touchend", e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (dx < 0) next(); else prev();
+  }
+}, { passive: true });
+
+// ============================================================
+//  СНЕГ (canvas)
+// ============================================================
+const snowCanvas = document.getElementById("snow");
+const sctx = snowCanvas.getContext("2d");
+let snowflakes = [];
+
+function resizeSnow() {
+  snowCanvas.width = window.innerWidth;
+  snowCanvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeSnow);
+resizeSnow();
+
+for (let i = 0; i < 70; i++) {
+  snowflakes.push({
+    x: Math.random() * snowCanvas.width,
+    y: Math.random() * snowCanvas.height,
+    r: Math.random() * 2.2 + 0.6,
+    vy: Math.random() * 1.4 + 0.4,
+    vx: (Math.random() - 0.5) * 0.5,
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+let tick = 0;
+function drawSnow() {
+  tick++;
+  sctx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+  for (const f of snowflakes) {
+    f.y += f.vy;
+    f.x += f.vx + Math.sin(tick * 0.02 + f.phase) * 0.25;
+    if (f.y > snowCanvas.height + 5) {
+      f.y = -5;
+      f.x = Math.random() * snowCanvas.width;
+    }
+    if (f.x < -5) f.x = snowCanvas.width + 5;
+    else if (f.x > snowCanvas.width + 5) f.x = -5;
+
+    // ореол
+    if (f.r > 1.4) {
+      sctx.beginPath();
+      sctx.arc(f.x, f.y, f.r * 2, 0, Math.PI * 2);
+      sctx.fillStyle = "rgba(127,211,255,0.10)";
+      sctx.fill();
+    }
+    sctx.beginPath();
+    sctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sctx.fillStyle = "rgba(234,244,255,0.92)";
+    sctx.fill();
+  }
+  requestAnimationFrame(drawSnow);
+}
+drawSnow();
+
+// ============================================================
+//  ГИРЛЯНДА (canvas)
+// ============================================================
+const garlandCanvas = document.getElementById("garland");
+const gctx = garlandCanvas.getContext("2d");
+const garlandColors = ["#ffd54a", "#7fd3ff", "#ff6b6b", "#38d17a", "#ff8fab", "#b48cff"];
+
+function resizeGarland() {
+  garlandCanvas.width = window.innerWidth;
+  garlandCanvas.height = 60;
+}
+window.addEventListener("resize", resizeGarland);
+resizeGarland();
+
+function drawGarland() {
+  gctx.clearRect(0, 0, garlandCanvas.width, garlandCanvas.height);
+  const w = garlandCanvas.width;
+  const dots = Math.max(14, Math.floor(w / 42));
+  for (let i = 0; i < dots; i++) {
+    const t = i / (dots - 1);
+    const x = 16 + (w - 32) * t;
+    const y = 10 + Math.sin(t * Math.PI) * 18;
+    const color = garlandColors[i % garlandColors.length];
+    const bright = 0.5 + 0.5 * Math.sin(tick * 0.07 + i * 0.7);
+    const r = 3.5 + 2.5 * bright;
+
+    // ореол
+    const grad = gctx.createRadialGradient(x, y, 0, x, y, r * 3.5);
+    grad.addColorStop(0, color + "aa");
+    grad.addColorStop(1, color + "00");
+    gctx.beginPath();
+    gctx.arc(x, y, r * 3.5, 0, Math.PI * 2);
+    gctx.fillStyle = grad;
+    gctx.fill();
+
+    // ядро
+    gctx.beginPath();
+    gctx.arc(x, y, r, 0, Math.PI * 2);
+    gctx.fillStyle = color;
+    gctx.fill();
+    gctx.strokeStyle = "rgba(255,255,255,0.8)";
+    gctx.lineWidth = 1;
+    gctx.stroke();
+  }
+  requestAnimationFrame(drawGarland);
+}
+drawGarland();
+
+// ============================================================
+//  ЁЛКА (SVG в div)
+// ============================================================
+document.getElementById("tree").innerHTML = `
+<svg width="90" height="130" viewBox="0 0 90 130">
+  <defs>
+    <radialGradient id="starGlow">
+      <stop offset="0%" stop-color="#ffd54a" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ffd54a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- ствол -->
+  <rect x="40" y="108" width="10" height="20" fill="#4a2e14" rx="2"/>
+  <!-- ярусы -->
+  <polygon points="45,10 15,50 75,50" fill="#0f6b3a" stroke="#1c8f52" stroke-width="1.5"/>
+  <polygon points="45,35 8,80 82,80" fill="#0f6b3a" stroke="#1c8f52" stroke-width="1.5"/>
+  <polygon points="45,62 2,108 88,108" fill="#0f6b3a" stroke="#1c8f52" stroke-width="1.5"/>
+  <!-- блик -->
+  <polygon points="45,18 25,48 45,48" fill="#1a8a4d" opacity="0.7"/>
+  <polygon points="45,42 20,78 45,78" fill="#1a8a4d" opacity="0.7"/>
+  <polygon points="45,68 16,106 45,106" fill="#1a8a4d" opacity="0.7"/>
+  <!-- игрушки -->
+  <circle cx="35" cy="45" r="3.5" fill="#ff6b6b"/>
+  <circle cx="55" cy="48" r="3" fill="#ffd54a"/>
+  <circle cx="28" cy="72" r="3.5" fill="#7fd3ff"/>
+  <circle cx="62" cy="75" r="3" fill="#ff8fab"/>
+  <circle cx="45" cy="68" r="3" fill="#b48cff"/>
+  <circle cx="22" cy="98" r="4" fill="#ffd54a"/>
+  <circle cx="68" cy="100" r="4" fill="#38d17a"/>
+  <circle cx="45" cy="95" r="3.5" fill="#ff6b6b"/>
+  <!-- звезда -->
+  <circle cx="45" cy="10" r="14" fill="url(#starGlow)"/>
+  <text x="45" y="16" text-anchor="middle" font-size="16" fill="#ffd54a">★</text>
+</svg>
+`;
+
+// ============================================================
+//  СТАРТ
+// ============================================================
+renderSlide();
+</script>
+</body>
+</html>
